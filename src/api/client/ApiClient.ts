@@ -3,7 +3,9 @@ import type { AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosReq
 import { useAuthStore } from '@/stores/authStore';
 
 // URL base obtida do arquivo .env ou padrão
-const BASE_URL = import.meta.env.VITE_API_URL;
+const rawBaseUrl = import.meta.env.VITE_API_URL;
+const BASE_URL = rawBaseUrl ? rawBaseUrl.replace(/\/+$/, '') : '/api';
+const REFRESH_URL = `${BASE_URL}/auth/refresh`;
 
 // Variáveis de controle para o refresh token
 let isRefreshing = false;
@@ -82,9 +84,6 @@ apiClient.interceptors.response.use(
       });
     }
 
-    originalRequest._retry = true;
-    isRefreshing = true;
-
     const { refreshToken, setAuth, clearAuth } = useAuthStore.getState();
 
     if (!refreshToken) {
@@ -93,9 +92,12 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    originalRequest._retry = true;
+    isRefreshing = true;
+
     try {
       // Faz requisição para atualizar o token. Nota: usamos a instância padrão do axios para não acionar interceptores
-      const response = await axios.post(`${BASE_URL}auth/refresh`, {
+      const response = await axios.post(REFRESH_URL, {
         refresh_token: refreshToken,
       });
 
