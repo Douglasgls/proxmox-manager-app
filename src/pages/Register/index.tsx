@@ -6,20 +6,23 @@ import type { RegisterInput } from '@/utils/validation';
 import { userApi } from '@/api/modules/userApi';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { UserPlus, Loader2, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Loader2, AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/utils/constants';
 import { extractErrorMessage } from '@/utils/error';
+import { useToastStore } from '@/utils/clipboard';
 
 export const Register: React.FC = () => {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [countdown, setCountdown] = useState(3);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
     handleSubmit,
+    setError: setFormError,
     formState: { errors, isSubmitting },
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
@@ -34,8 +37,8 @@ export const Register: React.FC = () => {
     setError(null);
     try {
       await userApi.registerUser({
-        username: data.username,
-        email: data.email,
+        username: data.username.trim(),
+        email: data.email.trim(),
         password: data.password,
         role: 'admin',
       });
@@ -43,6 +46,20 @@ export const Register: React.FC = () => {
     } catch (err: any) {
       const errorMessage = extractErrorMessage(err, 'Erro ao realizar cadastro');
       setError(errorMessage);
+      useToastStore.getState().showToast(errorMessage, 'error');
+
+      const lower = errorMessage.toLowerCase();
+      if (lower.includes('usuário') || lower.includes('username')) {
+        setFormError('username', {
+          type: 'manual',
+          message: errorMessage,
+        });
+      } else if (lower.includes('email') || lower.includes('e-mail')) {
+        setFormError('email', {
+          type: 'manual',
+          message: errorMessage,
+        });
+      }
     }
   };
 
@@ -65,15 +82,18 @@ export const Register: React.FC = () => {
 
   return (
     <Card className="border-border/60 shadow-lg animate-in fade-in duration-300">
-      <CardHeader className="space-y-1 text-center">
-        <div className="flex justify-center mb-4">
-          <div className="rounded-full bg-primary/10 p-3 text-primary">
-            {isSuccess ? (
-              <CheckCircle2 className="size-8 text-green-500 animate-bounce" />
-            ) : (
-              <UserPlus className="size-8" />
-            )}
-          </div>
+      <CardHeader className="space-y-2 text-center">
+        <div className="flex justify-center mb-2">
+          <img
+            src="/logoPMTCC/proxmanager-logo-on-dark.svg"
+            alt="ProxManager"
+            className="h-10 w-auto hidden dark:block"
+          />
+          <img
+            src="/logoPMTCC/proxmanager-logo-on-light.svg"
+            alt="ProxManager"
+            className="h-10 w-auto dark:hidden"
+          />
         </div>
         <CardTitle className="text-2xl font-bold tracking-tight">
           {isSuccess ? 'Conta Criada com Sucesso!' : 'Criar Nova Conta'}
@@ -104,7 +124,7 @@ export const Register: React.FC = () => {
             {error && (
               <div className="flex items-center gap-2 p-3 text-sm text-destructive rounded-lg bg-destructive/10 border border-destructive/20 animate-in fade-in duration-200">
                 <AlertCircle className="size-4 shrink-0" />
-                <span>{error}</span>
+                <span className="font-medium">{error}</span>
               </div>
             )}
 
@@ -144,13 +164,27 @@ export const Register: React.FC = () => {
               <label className="text-xs font-semibold text-muted-foreground uppercase" htmlFor="password">
                 Senha
               </label>
-              <input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                {...register('password')}
-                className="w-full h-9 rounded-lg border border-border bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
-              />
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  {...register('password')}
+                  className="w-full h-9 rounded-lg border border-border bg-background pl-3 pr-10 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-0.5 rounded focus:outline-none"
+                  title={showPassword ? 'Ocultar senha' : 'Ver senha'}
+                >
+                  {showPassword ? (
+                    <EyeOff className="size-4" />
+                  ) : (
+                    <Eye className="size-4" />
+                  )}
+                </button>
+              </div>
               {errors.password && (
                 <p className="text-xs text-destructive mt-0.5">{errors.password.message}</p>
               )}

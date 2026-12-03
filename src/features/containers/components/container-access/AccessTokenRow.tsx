@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Trash2 } from 'lucide-react';
 import { useRevokeAccessToken } from '../../hooks';
 import type { AccessToken } from '@/api/modules/accessTokenApi';
+import { useToastStore } from '@/utils/clipboard';
+import { extractErrorMessage } from '@/utils/error';
 
 interface AccessTokenRowProps {
   token: AccessToken;
@@ -21,8 +23,10 @@ export const AccessTokenRow: React.FC<AccessTokenRowProps> = ({ token, container
 
     try {
       await revokeMutation.mutateAsync({ tokenId: token.id, containerId });
+      useToastStore.getState().showToast('Token revogado com sucesso!', 'success');
     } catch (error) {
       console.error('Failed to revoke token:', error);
+      useToastStore.getState().showToast(extractErrorMessage(error, 'Falha ao revogar token'), 'error');
       setConfirmRevoke(false);
     }
   };
@@ -30,7 +34,7 @@ export const AccessTokenRow: React.FC<AccessTokenRowProps> = ({ token, container
   const isExpired = new Date(token.expires_at) < new Date();
   
   let status = 'ACTIVE';
-  if (!token.active && !isExpired) status = 'REVOKED';
+  if (!token.active) status = 'REVOKED';
   else if (isExpired) status = 'EXPIRED';
 
   const getStatusColor = (status: string) => {
@@ -54,7 +58,14 @@ export const AccessTokenRow: React.FC<AccessTokenRowProps> = ({ token, container
   return (
     <tr className="border-b border-border hover:bg-muted/50 transition-colors">
       <td className="p-3 text-sm">
-        {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(token.created_at))}
+        <div>
+          {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(token.created_at))}
+        </div>
+        {token.description && (
+          <div className="text-xs text-muted-foreground truncate max-w-[180px] mt-0.5" title={token.description}>
+            {token.description}
+          </div>
+        )}
       </td>
       <td className="p-3 text-sm">
         {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(token.expires_at))}

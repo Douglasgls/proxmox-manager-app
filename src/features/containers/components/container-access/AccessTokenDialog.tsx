@@ -52,7 +52,7 @@ export const AccessTokenDialog: React.FC<AccessTokenDialogProps> = ({
   };
 
   const formattedDate = expiresAt 
-    ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(new Date(expiresAt))
+    ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(expiresAt))
     : '-';
 
   return (
@@ -74,7 +74,7 @@ export const AccessTokenDialog: React.FC<AccessTokenDialogProps> = ({
             variant="outline"
             size="icon"
             onClick={handleCopy}
-            className="shrink-0"
+            className="shrink-0 cursor-pointer"
             title="Copiar Token"
           >
             {copied ? <Check className="size-4 text-green-500" /> : <Copy className="size-4" />}

@@ -5,8 +5,8 @@ import { loginSchema } from '@/utils/validation';
 import type { LoginInput } from '@/utils/validation';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Server, Loader2, AlertCircle } from 'lucide-react';
+import { Card, CardHeader, CardDescription, CardContent } from '@/components/ui/card';
+import { Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/utils/constants';
 import { extractErrorMessage } from '@/utils/error';
@@ -14,7 +14,7 @@ import { extractErrorMessage } from '@/utils/error';
 export const Login: React.FC = () => {
   const { login } = useAuth();
   const [error, setError] = useState<string | null>(null);
-
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -32,8 +32,8 @@ export const Login: React.FC = () => {
   const onSubmit = async (data: LoginInput) => {
     setError(null);
     try {
-      // Chama o login do AuthProvider. Se for bem sucedido, o layout redirecionará
-      await login(data.email, data.password);
+      // Chama o login do AuthProvider passando email, senha e a opção de persistência
+      await login(data.email, data.password, Boolean(data.rememberMe));
     } catch (err: any) {
       const errorMessage = extractErrorMessage(err, 'Erro ao realizar login');
       setError(errorMessage);
@@ -43,20 +43,24 @@ export const Login: React.FC = () => {
 
   return (
     <Card className="border-border/60 shadow-lg">
-      <CardHeader className="space-y-1 text-center">
-        <div className="flex justify-center mb-4">
-          <div className="rounded-full bg-primary/10 p-3 text-primary">
-            <Server className="size-8" />
-          </div>
+      <CardHeader className="space-y-2 text-center">
+        <div className="flex justify-center mb-2">
+          <img
+            src="/logoPMTCC/proxmanager-logo-on-dark.svg"
+            alt="ProxManager"
+            className="h-10 w-auto hidden dark:block"
+          />
+          <img
+            src="/logoPMTCC/proxmanager-logo-on-light.svg"
+            alt="ProxManager"
+            className="h-10 w-auto dark:hidden"
+          />
         </div>
-        <CardTitle className="text-2xl font-bold tracking-tight">Proxmox Manager</CardTitle>
         <CardDescription>
           Acesse a plataforma de gerenciamento do TCC
         </CardDescription>
       </CardHeader>
       <CardContent>
-        
-
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {error && (
             <div className="flex items-center gap-2 p-3 text-sm text-destructive rounded-lg bg-destructive/10 border border-destructive/20 animate-in fade-in duration-200">
@@ -85,13 +89,30 @@ export const Login: React.FC = () => {
             <label className="text-xs font-semibold text-muted-foreground uppercase" htmlFor="password">
               Senha
             </label>
-            <input
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              {...register('password')}
-              className="w-full h-9 rounded-lg border border-border bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
-            />
+            <div className="relative">
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="••••••••"
+                {...register('password')}
+                className="w-full h-9 rounded-lg border border-border bg-background pl-3 pr-10 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-0.5 rounded focus:outline-none"
+                title={showPassword ? 'Ocultar senha' : 'Ver senha'}
+              >
+                {showPassword ? (
+                  <EyeOff className="size-4" />
+                ) : (
+                  <Eye className="size-4" />
+                )}
+              </button>
+            </div>
+            {errors.password && (
+              <p className="text-xs text-destructive mt-0.5">{errors.password.message}</p>
+            )}
             {errors.root && (
               <p className="text-xs text-destructive mt-0.5">{errors.root.message}</p>
             )}
