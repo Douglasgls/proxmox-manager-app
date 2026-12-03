@@ -44,7 +44,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     initAuth();
   }, [token, clearAuth, updateUser]);
 
-  // Renovação periódica do token em background antes de expirar
+  // Renovação proativa do token em background antes de expirar
   useEffect(() => {
     if (!token || !refreshToken) return;
 

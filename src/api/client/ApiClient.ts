@@ -143,9 +143,6 @@ apiClient.interceptors.response.use(
       });
     }
 
-    originalRequest._retry = true;
-    isRefreshing = true;
-
     const { refreshToken, setAuth, clearAuth } = useAuthStore.getState();
 
     if (!refreshToken) {
@@ -153,6 +150,9 @@ apiClient.interceptors.response.use(
       window.location.href = '/login';
       return Promise.reject(error);
     }
+
+    originalRequest._retry = true;
+    isRefreshing = true;
 
     try {
       // Faz requisição para atualizar o token. Nota: usamos a instância padrão do axios para não acionar interceptores
